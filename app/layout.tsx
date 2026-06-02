@@ -5,8 +5,8 @@ import "./globals.css"
 import { SmoothScrollProvider } from "@/components/providers/smooth-scroll"
 import { Cursor } from "@/components/global/cursor"
 import { Nav } from "@/components/global/nav"
-import { FieldCanvas } from "@/components/global/field-canvas"
 import { ReactScan } from "@/components/dev/react-scan"
+import { GridOverlay } from "@/components/dev/grid-overlay"
 
 // PP Neue Montreal fallback — Geist Sans (per spec)
 const display = Geist({
@@ -54,17 +54,18 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html
-      lang="fr"
-      className={`${display.variable} ${editorial.variable} ${monoUi.variable}`}
-    >
+    <html lang="fr" className={`${display.variable} ${editorial.variable} ${monoUi.variable}`}>
       <body className="font-sans antialiased">
-        {process.env.NODE_ENV === "development" && <ReactScan />}
+        {process.env.NODE_ENV === "development" && <GridOverlay />}
         <SmoothScrollProvider>
-          <FieldCanvas />
+          <div
+            aria-hidden
+            className="pointer-events-none fixed inset-0"
+            style={{ zIndex: 5, background: "rgba(8, 9, 10, 0.55)" }}
+          />
           <Cursor />
           <Nav />
-          <main id="top" className="relative z-10 bg-bg">
+          <main id="top" className="relative z-10">
             {children}
           </main>
         </SmoothScrollProvider>

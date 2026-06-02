@@ -7,8 +7,11 @@
 
 import { useRef } from "react"
 import { MEASURE_ATTR } from "@/design-system/substrate"
-import { CHROMA_COST } from "@/lib/chroma"
+import { SECTION_RHYTHM, PARALLAX } from "@/design-system/motion"
+import { CHROMA_COST, THEME_COST } from "@/lib/chroma"
 import { useChapterChroma } from "@/lib/use-chapter-chroma"
+import { useReveal } from "@/lib/use-reveal"
+import { useParallax } from "@/lib/use-parallax"
 
 type Row = { type: string; range: string; duration: string }
 
@@ -23,40 +26,37 @@ type Pair = { q: string; a: string }
 const PAIRS: Pair[] = [
   {
     q: "Travailler avec un studio d'une seule personne, est-ce un risque ?",
-    a:
-      "Le périmètre est limité par construction, les engagements sont publiés, et chaque projet est cadré par un devis fixe. La continuité technique est documentée pour permettre une reprise par un tiers si nécessaire.",
+    a: "Le périmètre est limité par construction, les engagements sont publiés, et chaque projet est cadré par un devis fixe. La continuité technique est documentée pour permettre une reprise par un tiers si nécessaire.",
   },
   {
     q: "Quels types de marques sont accompagnés ?",
-    a:
-      "Cabinets indépendants, studios créatifs, marques de mobilier ou de mode confidentielles, structures culturelles, jeunes entreprises soignées sur la forme. Le point commun : une exigence éditoriale claire.",
+    a: "Cabinets indépendants, studios créatifs, marques de mobilier ou de mode confidentielles, structures culturelles, jeunes entreprises soignées sur la forme. Le point commun : une exigence éditoriale claire.",
   },
   {
     q: "Le code est-il livré au client ?",
-    a:
-      "Oui. Dépôt Git remis au client, infrastructure documentée, accès complet aux comptes Vercel et Supabase. Aucune dépendance opaque, aucun contrat de location déguisé.",
+    a: "Oui. Dépôt Git remis au client, infrastructure documentée, accès complet aux comptes Vercel et Supabase. Aucune dépendance opaque, aucun contrat de location déguisé.",
   },
   {
     q: "Une refonte est-elle envisageable sans changer toute la marque ?",
-    a:
-      "Oui, l'identité existante est respectée si elle est cohérente. Le travail consiste alors à traduire correctement la direction art en typographie, en motion et en architecture technique.",
+    a: "Oui, l'identité existante est respectée si elle est cohérente. Le travail consiste alors à traduire correctement la direction art en typographie, en motion et en architecture technique.",
   },
   {
     q: "Comment se passe la maintenance ?",
-    a:
-      "Forfait mensuel optionnel pour mises à jour, corrections, ajout ponctuel de pages. Une intervention par mois en moyenne, conversation directe, sans ticket ni service desk intermédiaire.",
+    a: "Forfait mensuel optionnel pour mises à jour, corrections, ajout ponctuel de pages. Une intervention par mois en moyenne, conversation directe, sans ticket ni service desk intermédiaire.",
   },
   {
     q: "Quels sont les délais réalistes ?",
-    a:
-      "Site vitrine en cinq jours ouvrés, plateforme sur mesure entre quatre et huit semaines, expérience WebGL entre six et douze semaines selon la portée. Démarrage selon disponibilité, deux projets en parallèle maximum.",
+    a: "Site vitrine en cinq jours ouvrés, plateforme sur mesure entre quatre et huit semaines, expérience WebGL entre six et douze semaines selon la portée. Démarrage selon disponibilité, deux projets en parallèle maximum.",
   },
 ]
 
 export function CostSection() {
   const rootRef = useRef<HTMLElement>(null)
 
-  useChapterChroma(rootRef, CHROMA_COST)
+  useChapterChroma(rootRef, CHROMA_COST, THEME_COST)
+  // Dense register (tariff table + FAQ) — keep it tight and let rows rise in.
+  useReveal(rootRef, { from: "up" })
+  useParallax(rootRef, { speed: PARALLAX.subtle })
 
   return (
     <section
@@ -64,25 +64,35 @@ export function CostSection() {
       ref={rootRef}
       data-chapter
       data-section-id="cost"
-      className="relative w-full px-6 py-[180px] md:px-10"
+      data-grid-tier="content"
+      className="relative w-full"
+      style={{
+        paddingTop: SECTION_RHYTHM.tight,
+        paddingBottom: SECTION_RHYTHM.tight,
+      }}
     >
+      <div className="section-shell section-shell--content">
       {/* Chapter header. */}
-      <div className="mb-24 flex items-baseline justify-between">
-        <div className="mono-label">/// 05 · COST · V.2026.01</div>
+      <div
+        className="mb-24 flex items-baseline justify-between"
+        data-parallax
+        data-parallax-speed="0.12"
+      >
+        <div className="mono-label">[/// 05 · COST · V.2026.01]</div>
         <div className="mono-label tabular" style={{ color: "var(--muted)" }}>
           PUBLISHED · DEVIS FIXE
         </div>
       </div>
 
       <h2
-        className="font-display mb-32"
+        data-reveal-item
+        className="chapter-title font-display mb-32"
         style={{
           fontSize: "clamp(40px, 6vw, 96px)",
           fontWeight: 500,
           letterSpacing: "-0.025em",
           lineHeight: 0.95,
           color: "var(--fg)",
-          maxWidth: "20ch",
         }}
         {...{ [MEASURE_ATTR]: "TYPE / 96PX" }}
       >
@@ -100,6 +110,7 @@ export function CostSection() {
         {ROWS.map((row, i) => (
           <div
             key={row.type}
+            data-reveal-item
             className="grid grid-cols-12 items-baseline gap-4 py-10"
             style={{
               borderTop: i === 0 ? "none" : "1px solid var(--hairline)",
@@ -141,10 +152,7 @@ export function CostSection() {
         ))}
       </div>
 
-      <p
-        className="mono-label tabular mb-32 text-center"
-        style={{ color: "var(--muted)" }}
-      >
+      <p className="mono-label tabular mb-32 text-center" style={{ color: "var(--muted)" }}>
         DEVIS FIXE — ACOMPTE 30 % — SOLDE À LA LIVRAISON.
       </p>
 
@@ -159,10 +167,11 @@ export function CostSection() {
         </div>
       </div>
 
-      <div className="mx-auto" style={{ maxWidth: "70ch" }}>
+      <div>
         {PAIRS.map((p, i) => (
           <div
             key={i}
+            data-reveal-item
             className="grid grid-cols-12 gap-6 py-12"
             style={{
               borderTop: i === 0 ? "none" : "1px solid var(--hairline)",
@@ -186,7 +195,7 @@ export function CostSection() {
                 {p.q}
               </h3>
               <p
-                className="font-display mt-4"
+                className="section-prose font-display mt-4"
                 style={{ fontSize: 17, lineHeight: 1.6, color: "var(--fg)" }}
               >
                 {p.a}
@@ -207,6 +216,7 @@ export function CostSection() {
         <div className="mono-label tabular" style={{ color: "var(--muted)" }}>
           RÉPONSE SOUS 24H
         </div>
+      </div>
       </div>
     </section>
   )

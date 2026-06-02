@@ -15,44 +15,11 @@ import { useRef } from "react"
 import { gsap, ScrollTrigger } from "@/lib/gsap-register"
 import { useIsoLayoutEffect } from "@/lib/use-isomorphic-layout-effect"
 import { reducedMotion } from "@/lib/reduced-motion"
-import { SCRUB_DEFAULT } from "@/design-system/motion"
+import { SCRUB_DEFAULT, SECTION_RHYTHM, PARALLAX } from "@/design-system/motion"
 import { MEASURE_ATTR } from "@/design-system/substrate"
-import { CHROMA_PROCESS } from "@/lib/chroma"
+import { CHROMA_PROCESS, THEME_PROCESS } from "@/lib/chroma"
 import { useChapterChroma } from "@/lib/use-chapter-chroma"
-type Offer = {
-  num: string
-  title: string
-  range: string
-  duration: string
-  body: string
-}
-
-const OFFERS: Offer[] = [
-  {
-    num: "01",
-    title: "Site vitrine",
-    range: "€X / €Y",
-    duration: "5 JOURS",
-    body:
-      "Site éditorial à forte typographie, pensé pour les marques qui doivent paraître installées sans renoncer à la lisibilité. Direction art, intégration, mise en ligne, formation rédacteur.",
-  },
-  {
-    num: "02",
-    title: "Plateforme sur mesure",
-    range: "€X / €Y",
-    duration: "N SEMAINES",
-    body:
-      "Application métier avec base de données, espace administrateur, automatisations n8n. Pour cabinets, e-commerces verticaux, outils internes. Code TypeScript propre, livrable et maintenable.",
-  },
-  {
-    num: "03",
-    title: "Expérience WebGL",
-    range: "DÈS €X",
-    duration: "N SEMAINES",
-    body:
-      "Site événementiel ou page produit avec scène 3D, shaders personnalisés, scroll synchronisé. Pour collections capsule, lancements de marque, salons et installations.",
-  },
-]
+import { useParallax } from "@/lib/use-parallax"
 
 type Step = { range: string; title: string; detail: string }
 
@@ -108,7 +75,8 @@ export function HowIWorkSection() {
   const rootRef = useRef<HTMLElement>(null)
   const lineRef = useRef<HTMLDivElement>(null)
 
-  useChapterChroma(rootRef, CHROMA_PROCESS)
+  useChapterChroma(rootRef, CHROMA_PROCESS, THEME_PROCESS)
+  useParallax(rootRef, { speed: PARALLAX.subtle })
 
   useIsoLayoutEffect(() => {
     if (typeof window === "undefined") return
@@ -128,7 +96,7 @@ export function HowIWorkSection() {
             end: "top 30%",
             scrub: SCRUB_DEFAULT,
           },
-        },
+        }
       )
     }, rootRef)
 
@@ -141,107 +109,39 @@ export function HowIWorkSection() {
       ref={rootRef}
       data-chapter
       data-section-id="method"
-      className="relative w-full px-6 py-[180px] md:px-10"
+      data-grid-tier="content"
+      className="relative w-full"
+      style={{
+        paddingTop: SECTION_RHYTHM.tight,
+        paddingBottom: SECTION_RHYTHM.tight,
+      }}
     >
+      <div className="section-shell section-shell--content">
       {/* Chapter header. */}
-      <div className="mb-24 flex items-baseline justify-between">
-        <div className="mono-label">/// 04 · METHOD · V.2026.01</div>
+      <div
+        className="mb-24 flex items-baseline justify-between"
+        data-parallax
+        data-parallax-speed="0.12"
+      >
+        <div className="mono-label">[/// 04 · METHOD · V.2026.01]</div>
         <div className="mono-label tabular" style={{ color: "var(--muted)" }}>
-          OFFER · CADENCE · TOOLS
+          CADENCE · TOOLS
         </div>
       </div>
 
       <h2
-        className="font-display mb-32"
+        className="chapter-title font-display mb-32"
         style={{
           fontSize: "clamp(40px, 6vw, 96px)",
           fontWeight: 500,
           letterSpacing: "-0.025em",
           lineHeight: 0.95,
           color: "var(--fg)",
-          maxWidth: "20ch",
         }}
         {...{ [MEASURE_ATTR]: "TYPE / 96PX" }}
       >
         How the studio runs.
       </h2>
-
-      {/* OFFER — three engagement types as table rows. */}
-      <div className="mb-32">
-        <div
-          className="mb-8 flex items-baseline justify-between"
-          style={{ borderBottom: "1px solid var(--hairline)", paddingBottom: 12 }}
-        >
-          <div className="mono-label">04.1 · OFFER</div>
-          <div className="mono-label tabular" style={{ color: "var(--muted)" }}>
-            03 · ENGAGEMENT TYPES
-          </div>
-        </div>
-
-        <div>
-          {OFFERS.map((o, i) => (
-            <div
-              key={o.num}
-              className="grid grid-cols-12 gap-6 py-10"
-              style={{
-                borderTop: i === 0 ? "none" : "1px solid var(--hairline)",
-              }}
-            >
-              <div className="col-span-12 md:col-span-1">
-                <div
-                  className="mono-label tabular"
-                  style={{ color: "var(--muted)" }}
-                >
-                  {o.num}
-                </div>
-              </div>
-              <div className="col-span-12 md:col-span-5">
-                <h4
-                  className="font-display"
-                  style={{
-                    fontSize: "clamp(28px, 3.2vw, 40px)",
-                    fontWeight: 500,
-                    letterSpacing: "-0.02em",
-                    lineHeight: 1,
-                    color: "var(--fg)",
-                  }}
-                >
-                  {o.title}
-                </h4>
-                <p
-                  className="font-display mt-6"
-                  style={{
-                    fontSize: 16,
-                    lineHeight: 1.55,
-                    color: "var(--fg)",
-                    maxWidth: "45ch",
-                  }}
-                >
-                  {o.body}
-                </p>
-              </div>
-              <div className="col-span-6 md:col-span-3 md:text-right">
-                <div className="mono-label">RANGE</div>
-                <div
-                  className="mono-label tabular mt-2"
-                  style={{ color: "var(--fg)", fontSize: 14 }}
-                >
-                  {o.range}
-                </div>
-              </div>
-              <div className="col-span-6 md:col-span-3 md:text-right">
-                <div className="mono-label">DURATION</div>
-                <div
-                  className="mono-label tabular mt-2"
-                  style={{ color: "var(--fg)", fontSize: 14 }}
-                >
-                  {o.duration}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
 
       {/* CADENCE — five-step timeline. */}
       <div className="mb-32">
@@ -300,12 +200,11 @@ export function HowIWorkSection() {
                   {s.title}
                 </div>
                 <p
-                  className="font-display mt-3"
+                  className="section-prose font-display mt-3"
                   style={{
                     fontSize: 13,
                     lineHeight: 1.55,
                     color: "var(--muted)",
-                    maxWidth: "30ch",
                   }}
                 >
                   {s.detail}
@@ -376,6 +275,7 @@ export function HowIWorkSection() {
         <div className="mono-label tabular" style={{ color: "var(--muted)" }}>
           DEVIS FIXE · ACOMPTE 30% · SOLDE LIVRAISON
         </div>
+      </div>
       </div>
     </section>
   )

@@ -8,8 +8,11 @@
 
 import { useRef } from "react"
 import { MEASURE_ATTR } from "@/design-system/substrate"
-import { CHROMA_NOTES } from "@/lib/chroma"
+import { SECTION_RHYTHM, PARALLAX } from "@/design-system/motion"
+import { CHROMA_NOTES, THEME_NOTES } from "@/lib/chroma"
 import { useChapterChroma } from "@/lib/use-chapter-chroma"
+import { useReveal } from "@/lib/use-reveal"
+import { useParallax } from "@/lib/use-parallax"
 
 type Note = { date: string; title: string; min: number }
 
@@ -34,7 +37,11 @@ const NOTES: Note[] = [
 export function FieldNotesSection() {
   const rootRef = useRef<HTMLElement>(null)
 
-  useChapterChroma(rootRef, CHROMA_NOTES)
+  useChapterChroma(rootRef, CHROMA_NOTES, THEME_NOTES)
+  // Sparse back-matter — give it room (open) and slide the rows in from the
+  // left so its entrance reads differently from every other chapter.
+  useReveal(rootRef, { from: "left" })
+  useParallax(rootRef, { speed: PARALLAX.subtle })
 
   return (
     <section
@@ -42,10 +49,20 @@ export function FieldNotesSection() {
       ref={rootRef}
       data-chapter
       data-section-id="notes"
-      className="relative w-full px-6 py-[180px] md:px-10"
+      data-grid-tier="content"
+      className="relative w-full"
+      style={{
+        paddingTop: SECTION_RHYTHM.open,
+        paddingBottom: SECTION_RHYTHM.open,
+      }}
     >
+      <div className="section-shell section-shell--content">
       {/* Chapter header. */}
-      <div className="mb-24 flex items-baseline justify-between">
+      <div
+        className="mb-24 flex items-baseline justify-between"
+        data-parallax
+        data-parallax-speed="0.12"
+      >
         <div className="mono-label">[/// 06 · NOTES · V.2026.01]</div>
         <div className="mono-label tabular" style={{ color: "var(--muted)" }}>
           03 · ENTRIES
@@ -53,14 +70,14 @@ export function FieldNotesSection() {
       </div>
 
       <h2
-        className="font-display mb-32"
+        data-reveal-item
+        className="chapter-title font-display mb-32"
         style={{
           fontSize: "clamp(40px, 6vw, 96px)",
           fontWeight: 500,
           letterSpacing: "-0.025em",
           lineHeight: 0.95,
           color: "var(--fg)",
-          maxWidth: "20ch",
         }}
         {...{ [MEASURE_ATTR]: "TYPE / 96PX" }}
       >
@@ -78,6 +95,7 @@ export function FieldNotesSection() {
             key={n.title}
             href="#"
             data-cursor="hover"
+            data-reveal-item
             className="grid grid-cols-12 items-baseline gap-4 py-10 transition-colors"
             style={{
               borderTop: i === 0 ? "none" : "1px solid var(--hairline)",
@@ -123,6 +141,7 @@ export function FieldNotesSection() {
         <div className="mono-label tabular" style={{ color: "var(--muted)" }}>
           ARCHIVE OPEN
         </div>
+      </div>
       </div>
     </section>
   )

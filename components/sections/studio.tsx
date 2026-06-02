@@ -10,40 +10,38 @@ import { gsap, ScrollTrigger } from "@/lib/gsap-register"
 import SplitType from "split-type"
 import { useIsoLayoutEffect } from "@/lib/use-isomorphic-layout-effect"
 import { reducedMotion } from "@/lib/reduced-motion"
-import { SCRUB_DEFAULT } from "@/design-system/motion"
+import { SCRUB_DEFAULT, SECTION_RHYTHM, PARALLAX } from "@/design-system/motion"
 import { MEASURE_ATTR } from "@/design-system/substrate"
-import { CHROMA_STUDIO } from "@/lib/chroma"
+import { CHROMA_STUDIO, THEME_STUDIO } from "@/lib/chroma"
 import { useChapterChroma } from "@/lib/use-chapter-chroma"
+import { useParallax } from "@/lib/use-parallax"
 
 type Para = { text: string; emphasis?: string }
 
 const PARAS: Para[] = [
   {
-    text:
-      "Studio de développement web indépendant à Franconville, à vingt minutes au nord de Paris. Une seule personne aux commandes, du premier mot au déploiement.",
+    text: "Studio de développement web indépendant à Franconville, à vingt minutes au nord de Paris. Une seule personne aux commandes, du premier mot au déploiement.",
   },
   {
-    text:
-      "Pas d'agence, pas de chaîne de sous-traitance. La conversation reste directe, le code reste lisible, le résultat reste tenu.",
+    text: "Pas d'agence, pas de chaîne de sous-traitance. La conversation reste directe, le code reste lisible, le résultat reste tenu.",
   },
   {
-    text:
-      "Le travail couvre les sites éditoriaux à forte typographie, les plateformes métier sur mesure et les expériences WebGL. ",
+    text: "Le travail couvre les sites éditoriaux à forte typographie, les plateformes métier sur mesure et les expériences WebGL. ",
     emphasis: "Une troisième voie",
   },
   {
     text: "entre les modèles génériques et les agences parisiennes hors de prix.",
   },
   {
-    text:
-      "Chaque projet est traité comme un objet — gabarit imprimé, partition technique, document continu — et non comme un livrable.",
+    text: "Chaque projet est traité comme un objet — gabarit imprimé, partition technique, document continu — et non comme un livrable.",
   },
 ]
 
 export function StudioSection() {
   const rootRef = useRef<HTMLElement>(null)
 
-  useChapterChroma(rootRef, CHROMA_STUDIO)
+  useChapterChroma(rootRef, CHROMA_STUDIO, THEME_STUDIO)
+  useParallax(rootRef, { speed: PARALLAX.subtle })
 
   useIsoLayoutEffect(() => {
     if (typeof window === "undefined") return
@@ -51,9 +49,7 @@ export function StudioSection() {
     if (!rootRef.current) return
 
     const ctx = gsap.context(() => {
-      const paras = rootRef.current!.querySelectorAll<HTMLParagraphElement>(
-        "[data-manifesto-para]",
-      )
+      const paras = rootRef.current!.querySelectorAll<HTMLParagraphElement>("[data-manifesto-para]")
       paras.forEach((p) => {
         const split = new SplitType(p, { types: "lines", tagName: "span" })
         const lines = split.lines || []
@@ -84,7 +80,7 @@ export function StudioSection() {
               end: "top 30%",
               scrub: SCRUB_DEFAULT,
             },
-          },
+          }
         )
       })
     }, rootRef)
@@ -98,23 +94,32 @@ export function StudioSection() {
       ref={rootRef}
       data-chapter
       data-section-id="studio"
-      className="relative w-full px-6 py-[180px] md:px-10"
+      data-grid-tier="read"
+      className="relative w-full"
+      style={{
+        paddingTop: SECTION_RHYTHM.open,
+        paddingBottom: SECTION_RHYTHM.open,
+      }}
     >
-      {/* Chapter header — left: file path, right: status. */}
-      <div className="mb-32 flex items-baseline justify-between">
-        <div className="mono-label">/// 02 · STUDIO · V.2026.01</div>
-        <div className="mono-label tabular" style={{ color: "var(--muted)" }}>
-          MANIFESTO · 5 PARAGRAPHS
+      <div className="section-shell section-shell--read">
+        {/* Chapter header — left: file path, right: status. */}
+        <div
+          className="mb-32 flex items-baseline justify-between"
+          data-parallax
+          data-parallax-speed="0.12"
+        >
+          <div className="mono-label">[/// 02 · STUDIO · V.2026.01]</div>
+          <div className="mono-label tabular" style={{ color: "var(--muted)" }}>
+            MANIFESTO · 5 PARAGRAPHS
+          </div>
         </div>
-      </div>
 
-      <div className="mx-auto" style={{ maxWidth: "60ch" }}>
         {PARAS.map((p, i) => (
           <p
             key={i}
             data-manifesto-para
             {...{ [MEASURE_ATTR]: `PARA ${String(i + 1).padStart(2, "0")} / 05` }}
-            className="font-display mb-10"
+            className="section-prose font-display mb-10"
             style={{
               fontSize: 22,
               lineHeight: 1.5,

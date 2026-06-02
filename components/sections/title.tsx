@@ -15,12 +15,9 @@
 //     wordmark switches to its outline-only twin — same letterforms,
 //     drawn as 1px contour against the void (the Sign chapter's footer
 //     trace, previewed inside the hero)
-//   • scrollState.heroProgress still writes 0 → 1, driving the registered
-//     `hero-points` scene on the persistent canvas
 //   • State readout in the chapter header reads "PERFORM"
 //
 // Resolve (scroll 0.90 → 1.00):
-//   • Point cloud collapses (heroProgress snaps back to 0)
 //   • A signature line types in beneath the title — the chapter's last word
 //   • The void holds at full size; the wordmark stays signed in outline
 
@@ -33,7 +30,6 @@ import { EASE } from "@/design-system/easings"
 import { COMPOSE_STAGGER, SCRUB_DEFAULT } from "@/design-system/motion"
 import { MEASURE_ATTR } from "@/design-system/substrate"
 import { CHROMA_ACCENT } from "@/lib/chroma"
-import { scrollState } from "@/lib/scroll-state"
 import { useChapterChroma } from "@/lib/use-chapter-chroma"
 
 const SIGNATURE = "/// 02 · MANIFESTO · V.2026.01 · STUDIO INDÉPENDANT · FRANCONVILLE 95"
@@ -49,7 +45,6 @@ export function TitleSection() {
   const subtitleRef = useRef<HTMLDivElement>(null)
   const outlineLineARef = useRef<HTMLDivElement>(null)
   const outlineLineBRef = useRef<HTMLDivElement>(null)
-  const glassCardRef = useRef<HTMLDivElement>(null)
   const voidCircleRef = useRef<HTMLDivElement>(null)
   const calloutsRef = useRef<HTMLDivElement>(null)
   const sigLineRef = useRef<HTMLDivElement>(null)
@@ -111,12 +106,6 @@ export function TitleSection() {
       gsap.set([lineBRef.current, outlineLineBRef.current], { xPercent: 20 })
       gsap.set(calloutsRef.current, { opacity: 0 })
       gsap.set(sigLineRef.current, { opacity: 0 })
-      gsap.set(glassCardRef.current, {
-        opacity: 0,
-        scale: 0.85,
-        y: 0,
-        transformOrigin: "50% 50%",
-      })
       // Void circle + outline twin start collapsed. The whole effect is
       // scrubbed off a single CSS custom property (`--mask-r`) on the
       // section, so the visible disc and the outline-text clip-path can
@@ -178,20 +167,9 @@ export function TitleSection() {
           start: "top top",
           end: "+=150%",
           scrub: SCRUB_DEFAULT,
-          snap: {
-            snapTo: [0, 0.3 / 1.5, 0.9 / 1.5, 1],
-            delay: 0,
-            inertia: false,
-            directional: true,
-            duration: { min: 0.18, max: 0.5 },
-            ease: EASE.inOutQuart,
-          },
           invalidateOnRefresh: true,
           onUpdate: (self) => {
             const p = self.progress
-            const performing = p >= 0.3 && p < 0.9
-            scrollState.heroProgress = performing ? (p - 0.3) / 0.6 : 0
-            scrollState.activeScene = performing ? "hero-points" : "none"
             if (progressNumRef.current) {
               progressNumRef.current.textContent = String(Math.round(p * 100)).padStart(2, "0")
             }
@@ -265,18 +243,6 @@ export function TitleSection() {
         },
         0.9
       )
-      // 1.40 → 1.50 (140vh → 150vh) — centered liquid-glass card enters.
-      tl.to(
-        glassCardRef.current,
-        {
-          opacity: 1,
-          scale: 1,
-          duration: 0.1,
-          ease: EASE.inOutQuart,
-        },
-        1.4
-      )
-
       // 0.30 → 0.90 — perform: void circle blooms from centre, point
       // cloud rises behind it. The mask radius is recomputed on refresh
       // (function getter + invalidateOnRefresh) so the disc always lands
@@ -339,6 +305,7 @@ export function TitleSection() {
       ref={sectionRef}
       data-chapter
       data-section-id="title"
+      data-grid-tier="bleed"
       className="relative w-full"
       style={{ height: "300vh" }}
     >
@@ -357,10 +324,6 @@ export function TitleSection() {
           style={{
             zIndex: 12,
             backgroundColor: "var(--bg)",
-            backgroundImage: "url('/floating-island.png')",
-            backgroundRepeat: "no-repeat",
-            backgroundPosition: "left -11% bottom -48%",
-            backgroundSize: "min(40vw, 760px) auto",
             clipPath: "circle(var(--mask-r, 0px) at 50% 50%)",
             WebkitClipPath: "circle(var(--mask-r, 0px) at 50% 50%)",
             willChange: "clip-path",
@@ -369,7 +332,7 @@ export function TitleSection() {
 
         {/* Top chapter header — file path on the left, state machine on the right.
             Positioned below the global nav (h-12, 48px) plus margin. */}
-        <div className="absolute left-0 right-0 top-16 z-20 flex items-start justify-between px-6 md:top-20 md:px-10">
+        <div className="section-bleed-pad absolute left-0 right-0 top-16 z-20 flex items-start justify-between md:top-20">
           <div className="mono-label">
             [/// 01 · TITLE · V.2026.01 · ]<span style={{ color: "var(--accent)" }}>SHIPPED</span>
           </div>
@@ -399,7 +362,7 @@ export function TitleSection() {
         <div
           ref={titleOutlineLayerRef}
           aria-hidden
-          className="pointer-events-none absolute left-0 right-0 top-24 flex justify-center px-6 md:top-32 md:px-10"
+          className="section-bleed-pad pointer-events-none absolute left-0 right-0 top-24 flex justify-center md:top-32"
           style={{
             zIndex: 14,
             clipPath: "circle(var(--mask-r, 0px) at 50% 50%)",
@@ -420,6 +383,8 @@ export function TitleSection() {
               filter:
                 "drop-shadow(calc(var(--title-depth, 0) * 1px) calc(var(--title-depth, 0) * 1px) 0 var(--fg))",
               margin: 0,
+              gridColumn: "var(--title-cols, 3 / 11)",
+              gridRow: "var(--title-rows, 4 / 6)",
             }}
           >
             <div ref={outlineLineARef}>
@@ -434,7 +399,7 @@ export function TitleSection() {
         {/* Headline — sits above the canvas but below the metadata bars. */}
         <div
           ref={titleLayerRef}
-          className="absolute left-0 right-0 top-24 z-10 flex justify-center px-6 md:top-32 md:px-10"
+          className="section-bleed-pad absolute left-0 right-0 top-24 z-10 flex justify-center md:top-32"
         >
           <div ref={titleWrapRef} className="relative" style={{ opacity: 0 }}>
             <h1
@@ -536,30 +501,8 @@ export function TitleSection() {
           </div>
         </div>
 
-        <div className="pointer-events-none absolute inset-0 z-18 flex items-center justify-center">
-          <div
-            ref={glassCardRef}
-            className="rounded-3xl border border-white/20"
-            style={{
-              width: "80vw",
-              height: "80vh",
-              maxWidth: "80vw",
-              maxHeight: "80vh",
-              background:
-                "linear-gradient(145deg, rgba(255,255,255,0.2), rgba(255,255,255,0.08) 38%, rgba(255,255,255,0.03)), url('/Allyvera.jpg')",
-              backgroundSize: "cover, cover",
-              backgroundPosition: "center center, center center",
-              backgroundRepeat: "no-repeat",
-              backdropFilter: "blur(18px) saturate(130%)",
-              WebkitBackdropFilter: "blur(18px) saturate(130%)",
-              boxShadow:
-                "inset 0 1px 0 rgba(255,255,255,0.34), inset 0 -1px 0 rgba(255,255,255,0.12), 0 24px 80px rgba(0,0,0,0.38)",
-            }}
-          />
-        </div>
-
         {/* Bottom — signature line + scroll affordance. */}
-        <div className="absolute bottom-0 left-0 right-0 z-20 px-6 pb-7 md:px-10 md:pb-9">
+        <div className="section-bleed-pad absolute bottom-0 left-0 right-0 z-20 pb-7 md:pb-9">
           <div
             ref={sigLineRef}
             className="mono-label tabular mb-6 text-center"
@@ -570,8 +513,6 @@ export function TitleSection() {
           <div className="flex items-center justify-between">
             <div className="mono-label">↓ SCROLL TO PERFORM</div>
             <div className="mono-label tabular" style={{ color: "var(--muted)" }}>
-              POINTS — <span style={{ color: "var(--fg)" }}>504</span>
-              <span style={{ margin: "0 8px" }}>·</span>
               EASE — <span style={{ color: "var(--fg)" }}>EXPO.OUT</span>
             </div>
           </div>

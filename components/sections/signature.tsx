@@ -8,15 +8,21 @@
 
 import { useRef } from "react"
 import { MEASURE_ATTR } from "@/design-system/substrate"
-import { CHROMA_SIGN } from "@/lib/chroma"
+import { SECTION_RHYTHM, PARALLAX } from "@/design-system/motion"
+import { CHROMA_SIGN, THEME_SIGN } from "@/lib/chroma"
 import { useChapterChroma } from "@/lib/use-chapter-chroma"
+import { useReveal } from "@/lib/use-reveal"
+import { useParallax } from "@/lib/use-parallax"
 
 const BUILD_TS = "2026-01-15T09:14:00Z"
 
 export function SignatureSection() {
   const rootRef = useRef<HTMLElement>(null)
 
-  useChapterChroma(rootRef, CHROMA_SIGN)
+  useChapterChroma(rootRef, CHROMA_SIGN, THEME_SIGN)
+  // Colophon — closing chapter. Address columns slide in from the right.
+  useReveal(rootRef, { from: "right" })
+  useParallax(rootRef, { speed: PARALLAX.base })
 
   return (
     <section
@@ -24,9 +30,11 @@ export function SignatureSection() {
       ref={rootRef}
       data-chapter
       data-section-id="sign"
-      className="relative w-full px-6 pt-[180px] md:px-10"
-      style={{ background: "var(--bg)" }}
+      data-grid-tier="content"
+      className="relative w-full"
+      style={{ paddingTop: SECTION_RHYTHM.base }}
     >
+      <div className="section-shell section-shell--content">
       {/* Chapter header. */}
       <div className="mb-24 flex items-baseline justify-between">
         <div className="mono-label">
@@ -36,14 +44,13 @@ export function SignatureSection() {
       </div>
 
       <h2
-        className="font-display mb-20"
+        className="chapter-title font-display mb-20"
         style={{
           fontSize: "clamp(40px, 6vw, 96px)",
           fontWeight: 500,
           letterSpacing: "-0.025em",
           lineHeight: 0.95,
           color: "var(--fg)",
-          maxWidth: "20ch",
         }}
         {...{ [MEASURE_ATTR]: "TYPE / 96PX" }}
       >
@@ -58,7 +65,7 @@ export function SignatureSection() {
           borderBottom: "1px solid var(--hairline)",
         }}
       >
-        <div className="md:col-span-4">
+        <div className="md:col-span-4" data-reveal-item>
           <div className="mono-label mb-3">CORRESPONDANCE</div>
           <a
             href="mailto:hello@imaginatum.studio"
@@ -92,7 +99,7 @@ export function SignatureSection() {
           </a>
         </div>
 
-        <div className="md:col-span-4">
+        <div className="md:col-span-4" data-reveal-item>
           <div className="mono-label mb-3">ADRESSE</div>
           <div
             className="mono-label tabular"
@@ -110,15 +117,14 @@ export function SignatureSection() {
           </div>
         </div>
 
-        <div className="md:col-span-4">
+        <div className="md:col-span-4" data-reveal-item>
           <div className="mono-label mb-3">DISPONIBILITÉ</div>
           <p
-            className="font-display"
+            className="section-prose font-display"
             style={{
               fontSize: 17,
               lineHeight: 1.55,
               color: "var(--fg)",
-              maxWidth: "32ch",
             }}
           >
             Réponse sous 24 h. Deux projets en parallèle. Démarrage selon
@@ -126,9 +132,13 @@ export function SignatureSection() {
           </p>
         </div>
       </div>
+      </div>
 
-      {/* Wordmark — full-bleed. */}
+      {/* Wordmark — full-bleed. Strong parallax so it drifts against the
+          colophon and reads as the closing flourish. */}
       <p
+        data-parallax
+        data-parallax-speed="0.28"
         className="font-display mt-24 mb-12 text-center"
         style={{
           fontSize: "clamp(48px, 16vw, 240px)",
@@ -143,7 +153,7 @@ export function SignatureSection() {
 
       {/* Colophon footer — three columns. */}
       <div
-        className="grid grid-cols-1 gap-12 py-16 md:grid-cols-3"
+        className="section-shell section-shell--content grid grid-cols-1 gap-12 py-16 md:grid-cols-3"
         style={{ borderTop: "1px solid var(--hairline)" }}
       >
         <div className="mono-label flex flex-col gap-2" style={{ color: "var(--muted)" }}>

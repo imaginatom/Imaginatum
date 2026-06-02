@@ -22,19 +22,8 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     lenisRef.current = lenis
     ;(window as unknown as { __lenis?: Lenis }).__lenis = lenis
 
-    const onScroll = ({
-      scroll,
-      limit,
-      velocity,
-    }: {
-      scroll: number
-      limit: number
-      velocity: number
-    }) => {
-      const p = limit > 0 ? scroll / limit : 0
-      scrollState.progress = p
-      scrollState.velocity = velocity
-      scrollState.velocityNorm = Math.min(Math.abs(velocity) / 1500, 1)
+    const onScroll = ({ scroll, limit }: { scroll: number; limit: number }) => {
+      scrollState.progress = limit > 0 ? scroll / limit : 0
       ScrollTrigger.update()
     }
     lenis.on("scroll", onScroll)
@@ -45,15 +34,70 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     gsap.ticker.add(raf)
     gsap.ticker.lagSmoothing(0)
 
-    // Chapter-seam pulse decay (~600ms half-life at 60fps).
-    const pulseDecay = () => {
-      if (scrollState.chromaPulse <= 0.001) {
-        scrollState.chromaPulse = 0
-        return
-      }
-      scrollState.chromaPulse *= 0.981
+    // Chapter-seam pulse decay (~600ms half-life at 60fps) + mirror the active
+    // chapter chroma onto the document element so the seam bleed in globals.css
+    // reads the same colour the page mood is morphing toward.
+    //
+    // The same ticker also lerps the live document theme tokens (--bg / --fg /
+    // --accent) toward the active chapter's target palette, so the whole page
+    // changes mood as you cross a chapter boundary. Smoothing happens here on
+    // local mirrors so the colour shift is perceptible but never snaps.
+    const root = document.documentElement
+    const theme = {
+      bg: [...scrollState.themeBgTarget] as [number, number, number],
+      fg: [...scrollState.themeFgTarget] as [number, number, number],
+      accent: [...scrollState.themeAccentTarget] as [number, number, number],
     }
-    gsap.ticker.add(pulseDecay)
+    const lerpTriplet = (
+      current: [number, number, number],
+      target: readonly [number, number, number],
+      k: number
+    ) => {
+      current[0] += (target[0] - current[0]) * k
+      current[1] += (target[1] - current[1]) * k
+      current[2] += (target[2] - current[2]) * k
+    }
+    const rgb = (c: [number, number, number]) =>
+      `${Math.round(c[0])} ${Math.round(c[1])} ${Math.round(c[2])}`
+
+    // Last-written values. Writing a CSS custom property on :root forces a
+    // style recalc across every element that reads it, so we only write when
+    // the *rounded* value actually changes. While the page rests between
+    // chapter seams these are constant, so the per-frame cost drops to nil.
+    let lastChromaRgb = ""
+    let lastPulse = ""
+    let lastBg = ""
+    let lastFg = ""
+    let lastAccent = ""
+
+    const writeIfChanged = (prop: string, value: string, last: string) => {
+      if (value !== last) root.style.setProperty(prop, value)
+      return value
+    }
+
+    const tickerUpdate = () => {
+      if (scrollState.chromaPulse > 0.001) {
+        scrollState.chromaPulse *= 0.981
+      } else {
+        scrollState.chromaPulse = 0
+      }
+
+      const r = Math.round(scrollState.chromaTargetR * 255)
+      const g = Math.round(scrollState.chromaTargetG * 255)
+      const b = Math.round(scrollState.chromaTargetB * 255)
+      lastChromaRgb = writeIfChanged("--chroma-rgb", `${r} ${g} ${b}`, lastChromaRgb)
+      lastPulse = writeIfChanged("--chroma-pulse", scrollState.chromaPulse.toFixed(3), lastPulse)
+
+      // ~0.04 per frame -> ~400ms to settle; mood shift reads across a seam.
+      const k = 0.04
+      lerpTriplet(theme.bg, scrollState.themeBgTarget, k)
+      lerpTriplet(theme.fg, scrollState.themeFgTarget, k)
+      lerpTriplet(theme.accent, scrollState.themeAccentTarget, k)
+      lastBg = writeIfChanged("--bg", `rgb(${rgb(theme.bg)})`, lastBg)
+      lastFg = writeIfChanged("--fg", `rgb(${rgb(theme.fg)})`, lastFg)
+      lastAccent = writeIfChanged("--accent", `rgb(${rgb(theme.accent)})`, lastAccent)
+    }
+    gsap.ticker.add(tickerUpdate)
 
     // Mouse tracking for the precision cursor.
     const interactiveSelector = "a, button, [data-cursor='hover'], [role='button']"
@@ -62,8 +106,6 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     const onMouseMove = (e: MouseEvent) => {
       scrollState.pageMouseX = e.clientX
       scrollState.pageMouseY = e.clientY
-      scrollState.mouseX = e.clientX / Math.max(window.innerWidth, 1)
-      scrollState.mouseY = e.clientY / Math.max(window.innerHeight, 1)
 
       // Per-element radial glow — write the cursor's local position into
       // CSS variables on the currently hovered interactive element. The
@@ -104,10 +146,20 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     ScrollTrigger.config({ ignoreMobileResize: true })
     ScrollTrigger.refresh()
 
+    // Pinned/scrubbed triggers compute their start/end from layout, so any late
+    // layout shift (web fonts swapping, images/media decoding) must trigger a
+    // recalc or pins drift. Refresh once fonts are ready and again on full load.
+    const onLoad = () => ScrollTrigger.refresh()
+    if (typeof document !== "undefined" && "fonts" in document) {
+      document.fonts.ready.then(() => ScrollTrigger.refresh()).catch(() => {})
+    }
+    window.addEventListener("load", onLoad)
+
     return () => {
       lenis.off("scroll", onScroll)
       gsap.ticker.remove(raf)
-      gsap.ticker.remove(pulseDecay)
+      gsap.ticker.remove(tickerUpdate)
+      window.removeEventListener("load", onLoad)
       window.removeEventListener("mousemove", onMouseMove)
       document.removeEventListener("mouseover", onOver, true)
       document.removeEventListener("mouseout", onOut, true)
